@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Online Notes Organizer</title>
+  <style>
+    :root {
+      --bg-1: #1d63d7;
+      --bg-2: #3f89ff;
+      --panel: rgba(247, 250, 255, 0.94);
+      --nav-1: #163a78;
+      --nav-2: #244f98;
+      --text: #17233d;
+      --muted: #6f7e9a;
+      --line: #d7e2f3;
+      --shadow-lg: 0 28px 60px rgba(12, 39, 90, 0.28);
+      --shadow-md: 0 14px 30px rgba(39, 85, 156, 0.16);
+      --radius-xl: 24px;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.22), transparent 28%),
+        radial-gradient(circle at right center, rgba(255, 255, 255, 0.14), transparent 22%),
+        linear-gradient(135deg, #2163d9 0%, #2d73f0 46%, #4e9cff 100%);
+    }
+    body::before,
+    body::after {
+      content: "";
+      position: fixed;
+      border-radius: 999px;
+      pointer-events: none;
+      filter: blur(10px);
+      opacity: 0.42;
+    }
+    body::before {
+      width: 280px;
+      height: 280px;
+      top: -60px;
+      left: -70px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+    body::after {
+      width: 340px;
+      height: 340px;
+      right: -120px;
+      bottom: -100px;
+      background: rgba(134, 197, 255, 0.22);
+    }
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+    button {
+      border: 0;
+      cursor: pointer;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    button:hover {
+      transform: translateY(-1px);
+    }
+    input,
+    textarea,
+    select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 14px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    input:focus,
+    textarea:focus,
+    select:focus {
+      border-color: #75a6ff;
+      box-shadow: 0 0 0 4px rgba(69, 132, 255, 0.14);
+    }
+    textarea {
+      min-height: 108px;
+      resize: vertical;
+    }
+    .screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+    .login-card {
+      width: min(460px, 100%);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: 28px;
+      box-shadow: var(--shadow-lg);
+      padding: 34px;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(160deg, rgba(71, 144, 255, 0.15), transparent 40%),
+        linear-gradient(20deg, rgba(34, 95, 208, 0.11), transparent 50%);
+      pointer-events: none;
+    }
+    .login-badge {
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #ffd460, #ff8b3d);
+      box-shadow: 0 14px 28px rgba(255, 156, 75, 0.28);
+      color: #21304a;
+      font-size: 1.5rem;
+      margin-bottom: 18px;
+      position: relative;
+      z-index: 1;
+    }
+    .login-card h1,
+    .login-card p,
+    .login-form {
+      position: relative;
+      z-index: 1;
+    }
+    .login-card h1 {
+      margin: 0 0 8px;
+      font-size: 2rem;
+    }
+    .login-card p {
+      margin: 0 0 22px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .login-form {
+      display: grid;
+      gap: 14px;
+    }
+    .primary-btn {
+      background: linear-gradient(135deg, #2f73f0, #1856cb);
+      color: #fff;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-weight: 700;
+      box-shadow: 0 14px 24px rgba(36, 91, 196, 0.24);
+    }
+    .ghost-btn {
+      background: #eef4ff;
+      color: #2a59ac;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-weight: 600;
+    }
+    .soft-btn {
+      background: #f8fbff;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-weight: 600;
+    }
+    .main-box {
+      display: none;
+      width: min(1280px, calc(100% - 34px));
+      margin: 20px auto;
+      min-height: calc(100vh - 40px);
+      background: var(--panel);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(20px);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 18px 28px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--nav-1), var(--nav-2));
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 58px;
+      height: 46px;
+      border-radius: 14px;
+      position: relative;
+      background: linear-gradient(135deg, #ffd56a, #ff9a42);
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.25);
+    }
+    .brand-mark::before,
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      border-radius: 8px;
+    }
+    .brand-mark::before {
+      width: 24px;
+      height: 16px;
+      left: 8px;
+      top: 9px;
+      background: rgba(255, 249, 226, 0.68);
+    }
+    .brand-mark::after {
+      width: 18px;
+      height: 22px;
+      right: 7px;
+      bottom: 7px;
+      background: linear-gradient(135deg, #3c76f0, #295dca);
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.16);
+    }
+    .brand-copy h2 {
+      margin: 0;
+      font-size: 1.95rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand-copy span {
+      display: block;
+      margin-top: 3px;
+      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.95rem;
+    }
+    .topbar-nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.84);
+      font-weight: 600;
+      padding: 12px 14px;
+      border-radius: 12px;
+    }
+    .nav-link.active,
+    .nav-link:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .avatar {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #fff7eb, #ffd0b2);
+      color: #69442d;
+      font-weight: 700;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.3);
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 250px minmax(0, 1fr);
+      min-height: calc(100vh - 124px);
+    }
+    .sidebar {
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(235, 242, 255, 0.92), rgba(226, 236, 250, 0.72));
+      border-right: 1px solid rgba(202, 216, 238, 0.7);
+    }
+    .sidebar .primary-btn {
+      width: 100%;
+      margin-bottom: 16px;
+    }
+    .sidebar-panel {
+      background: rgba(255, 255, 255, 0.74);
+      border: 1px solid rgba(216, 225, 240, 0.85);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: var(--shadow-md);
+    }
+    .sidebar-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 8px 12px;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .folder-list {
+      display: grid;
+      gap: 8px;
+    }
+    .folder-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+    .folder-item {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 12px;
+      border-radius: 14px;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+    }
+    .folder-item:hover,
+    .folder-item.active {
+      background: #fff;
+      box-shadow: 0 10px 18px rgba(61, 102, 174, 0.12);
+    }
+    .folder-delete {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #fff1f4;
+      color: #d84762;
+      border: 1px solid #ffd6df;
+      font-size: 1rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 16px rgba(216, 71, 98, 0.08);
+    }
+    .folder-delete:hover {
+      background: #ffe6ec;
+    }
+    .folder-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .folder-icon {
+      width: 16px;
+      height: 14px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #ffcb54, #ff9640);
+      position: relative;
+      flex: 0 0 auto;
+    }
+    .folder-icon::before {
+      content: "";
+      position: absolute;
+      width: 9px;
+      height: 4px;
+      left: 1px;
+      top: -2px;
+      border-radius: 4px 4px 0 0;
+      background: #ffd167;
+    }
+    .folder-name {
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .folder-count {
+      min-width: 28px;
+      text-align: center;
+      font-size: 0.85rem;
+      padding: 5px 8px;
+      border-radius: 999px;
+      color: #2559b3;
+      background: #eaf2ff;
+    }
+    .sidebar-footer {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2c71ea, #4c8bff);
+      color: #fff;
+      box-shadow: 0 14px 24px rgba(43, 100, 209, 0.26);
+    }
+    .sidebar-footer strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 1rem;
+    }
+    .sidebar-footer p {
+      margin: 0;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.82);
+    }
+    .content {
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(249, 251, 255, 0.92), rgba(238, 244, 255, 0.7));
+    }
+    .stack {
+      display: grid;
+      gap: 14px;
+    }
+    .surface {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(213, 223, 241, 0.85);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+    }
+    .surface-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .surface-header h3 {
+      margin: 0;
+      font-size: 1.55rem;
+    }
+
+    .surface-header p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 190px minmax(0, 1fr) 170px;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .upload-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .search-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .search-input-wrap {
+      position: relative;
+    }
+
+    .search-input-wrap input {
+      padding-left: 46px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      width: 18px;
+      height: 18px;
+      transform: translateY(-50%);
+      border: 3px solid #415276;
+      border-radius: 50%;
+    }
+
+    .search-icon::after {
+      content: "";
+      position: absolute;
+      width: 8px;
+      height: 3px;
+      border-radius: 4px;
+      background: #415276;
+      right: -7px;
+      bottom: -2px;
+      transform: rotate(42deg);
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat {
+      border-radius: 18px;
+      padding: 16px;
+      color: #fff;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .stat::after {
+      content: "";
+      position: absolute;
+      width: 80px;
+      height: 80px;
+      right: -22px;
+      top: -22px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .stat.blue {
+      background: linear-gradient(135deg, #3376ee, #225ed2);
+    }
+
+    .stat.green {
+      background: linear-gradient(135deg, #35c375, #269d5d);
+    }
+
+    .stat.pink {
+      background: linear-gradient(135deg, #df5c7c, #bb3c72);
+    }
+
+    .stat span {
+      display: block;
+      opacity: 0.82;
+      font-size: 0.92rem;
+      margin-bottom: 10px;
+    }
+
+    .stat strong {
+      font-size: 1.8rem;
+      letter-spacing: -0.03em;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .column {
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(213, 223, 241, 0.85);
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .column.hidden {
+      display: none;
+    }
+
+    .column-head {
+      padding: 16px 18px;
+      color: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .column-head h4 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .column-head small {
+      opacity: 0.8;
+      font-size: 0.85rem;
+    }
+
+    .column.blue .column-head {
+      background: linear-gradient(135deg, #447bf0, #255dce);
+    }
+
+    .column.green .column-head {
+      background: linear-gradient(135deg, #39bb6f, #25935c);
+    }
+
+    .column.red .column-head {
+      background: linear-gradient(135deg, #fd6783, #e84862);
+    }
+
+    .column.pink .column-head {
+      background: linear-gradient(135deg, #c6508a, #a93c74);
+    }
+
+    .column-body {
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .empty-state {
+      padding: 26px 16px;
+      border: 1px dashed #cad6eb;
+      border-radius: 14px;
+      text-align: center;
+      color: var(--muted);
+      background: #fbfdff;
+    }
+
+    .note-card {
+      border: 1px solid #e0e8f5;
+      border-radius: 16px;
+      padding: 14px;
+      background: #fff;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .note-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 20px rgba(52, 89, 152, 0.12);
+    }
+
+    .note-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: start;
+      gap: 12px;
+    }
+
+    .note-title {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.4;
+    }
+
+    .note-badge {
+      min-width: 32px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      text-align: center;
+      font-size: 0.77rem;
+      font-weight: 700;
+      color: #1f5fca;
+      background: #ebf2ff;
+    }
+
+    .note-summary {
+      margin: 9px 0 12px;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+
+    .note-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .note-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .action-btn.open {
+      background: linear-gradient(135deg, #2f75ee, #1957ca);
+      color: #fff;
+    }
+
+    .action-btn.soft {
+      background: #f7faff;
+      color: #5a6a85;
+      border: 1px solid #dae5f5;
+    }
+
+    .action-btn.warn {
+      background: #fff1f4;
+      color: #d84762;
+      border: 1px solid #ffd6df;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border-radius: 999px;
+      padding: 8px 11px;
+      background: #f3f7ff;
+      color: #55709f;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(11, 26, 54, 0.42);
+      backdrop-filter: blur(8px);
+      z-index: 20;
+    }
+
+    .modal.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(420px, 100%);
+      background: #fff;
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-card h3 {
+      margin: 0 0 8px;
+    }
+
+    .modal-card p {
+      margin: 0 0 16px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 18px;
+    }
+
+    .modal-note-body {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 16px;
+      background: #f7faff;
+      border: 1px solid #dce7f7;
+      color: #51627f;
+      line-height: 1.65;
+      white-space: pre-wrap;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      min-width: 220px;
+      max-width: 320px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      color: #fff;
+      background: linear-gradient(135deg, #245ecf, #1e7df2);
+      box-shadow: 0 18px 34px rgba(29, 79, 163, 0.28);
+      opacity: 0;
+      transform: translateY(14px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 30;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        border-right: 0;
+        border-bottom: 1px solid rgba(202, 216, 238, 0.7);
+      }
+
+      .board {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .main-box {
+        width: min(100%, calc(100% - 18px));
+        margin: 9px auto;
+      }
+
+      .topbar {
+        padding: 18px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .brand-copy h2 {
+        font-size: 1.55rem;
+      }
+
+      .topbar-nav {
+        justify-content: space-between;
+      }
+
+      .upload-grid,
+      .search-bar,
+      .stats,
+      .board {
+        grid-template-columns: 1fr;
+      }
+
+      .surface-header {
+        flex-direction: column;
+        align-items: start;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .screen {
+        padding: 16px;
+      }
+
+      .login-card {
+        padding: 24px;
+      }
+
+      .content,
+      .sidebar,
+      .surface,
+      .column-body {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+
+      .topbar-nav {
+        gap: 8px;
+      }
+
+      .nav-link {
+        padding: 10px 12px;
+        font-size: 0.92rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <section class="screen" id="loginPage">
+    <div class="login-card">
+      <div class="login-badge">PDF</div>
+      <h1>PDF Notes Organizer</h1>
+      <div class="login-form">
+        <input id="user" type="text" placeholder="Username">
+        <input id="pass" type="password" placeholder="Password">
+        <button class="primary-btn" onclick="login()">Enter Workspace</button>
+      </div>
+    </div>
+  </section>
+  <main class="main-box" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark"></div>
+        <div class="brand-copy">
+          <h2>Online Notes Organizer</h2>
+        </div>
+      </div>
+      <div class="topbar-nav">
+        <button class="nav-link active" id="navDashboard" onclick="setView('all')">Dashboard</button>
+        <button class="nav-link" id="navFavorites" onclick="setView('fav')">Favorites</button>
+        <button class="nav-link" onclick="quickCreateFolder()">New Folder</button>
+        <div class="avatar" id="avatar">AN</div>
+        <button class="nav-link" onclick="logout()">Logout</button>
+      </div>
+    </header>
+    <div class="workspace">
+      <aside class="sidebar">
+        <button class="primary-btn" onclick="quickCreateFolder()">+ Create Folder</button>
+
+        <div class="sidebar-panel">
+          <div class="sidebar-title">
+            <span>Folders</span>
+            <span id="folderTotal">0</span>
+          </div>
+          <div id="folders" class="folder-list"></div>
+        </div>
+        <div class="sidebar-footer">
+          <strong>Study Smarter</strong>
+          <p>Store PDF summaries, class notes, and favorites in one place with a cleaner flow than a plain file list.</p>
+        </div>
+      </aside>
+      <section class="content">
+        <div class="stack">
+          <div class="surface">
+            <div class="surface-header">
+              <div>
+                <h3>Upload PDF</h3>
+                <p>Add a file summary and place it directly into a folder.</p>
+              </div>
+            </div>
+            <div class="upload-grid">
+              <select id="folderSelect"></select>
+              <input id="fileName" type="text" placeholder="Type a PDF file name or upload from your device">
+              <button class="primary-btn" onclick="upload()">Upload PDF</button>
+              <input class="full" id="file" type="file" accept=".pdf">
+              <textarea class="full" id="summary" placeholder="Add summary, chapter notes, or a short description..."></textarea>
+            </div>
+          </div>
+          <div class="surface">
+            <div class="surface-header">
+              <div>
+                <h3>Create Note</h3>
+                <p>Save text notes even when you do not have a PDF file yet.</p>
+              </div>
+            </div>
+            <div class="upload-grid">
+              <select id="noteFolder"></select>
+              <input id="title" type="text" placeholder="Title">
+              <button class="primary-btn" onclick="addNote()">Save Note</button>
+              <textarea class="full" id="content" placeholder="Write your note, summary, ideas, or reminders..."></textarea>
+            </div>
+          </div>
+          <div class="surface">
+            <div class="search-bar">
+              <div class="search-input-wrap">
+                <span class="search-icon"></span>
+                <input id="search" type="text" placeholder="Search notes, summaries, or folders..." oninput="display()">
+              </div>
+              <button class="ghost-btn" onclick="clearSearch()">Clear</button>
+              <button class="soft-btn" onclick="setFilter('all')" id="filterAllBtn">Show All</button>
+            </div>
+          </div>
+          <div class="stats">
+            <div class="stat blue">
+              <span>Total Files</span>
+              <strong id="totalNotes">0</strong>
+            </div>
+            <div class="stat green">
+              <span>Favorites</span>
+              <strong id="totalFavorites">0</strong>
+            </div>
+            <div class="stat pink">
+              <span>Active Folder</span>
+              <strong id="activeFolderStat">All</strong>
+            </div>
+          </div>
+
+          <div class="board" id="notesBoard"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <div class="modal" id="folderModal">
+    <div class="modal-card">
+      <h3>Create Folder</h3>
+      <p>Add a new subject or category to keep your PDFs and notes sorted.</p>
+      <input id="newFolderName" type="text" placeholder="Folder name">
+      <div class="modal-actions">
+        <button class="soft-btn" onclick="closeFolderModal()">Cancel</button>
+        <button class="primary-btn" onclick="createFolder()">Create</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="noteModal">
+    <div class="modal-card">
+      <h3 id="noteModalTitle">Note Preview</h3>
+      <p id="noteModalMeta">Folder</p>
+      <div class="modal-note-body" id="noteModalBody"></div>
+      <div class="modal-actions">
+        <button class="primary-btn" onclick="closeNoteModal()">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script>
+    const DEMO_FOLDER_NAMES = ["maths", "science", "assignments", "other"];
+    const DEMO_NOTE_TITLES = [
+      "algebra formulas.pdf",
+      "calculus notes.pdf",
+      "physics lecture.pdf",
+      "chemistry notes.pdf",
+      "project report.pdf",
+      "travel plans.pdf"
+    ];
+    let folders = JSON.parse(localStorage.getItem("folders"));
+    let notes = JSON.parse(localStorage.getItem("notes"));
+    let view = "all";
+    let activeFolder = "all";
+    let toastTimer = null;
+    folders = normalizeFolders(folders);
+    notes = normalizeNotes(notes);
+    removeDemoSeedData();
+    sanitizeState();
+    save();
+    function save() {
+      localStorage.setItem("folders", JSON.stringify(folders));
+      localStorage.setItem("notes", JSON.stringify(notes));
+    }
+    function normalizeFolders(rawFolders) {
+      if (!Array.isArray(rawFolders)) {
+        return [];
+      }
+
+      return rawFolders.map(function (folder, index) {
+        if (typeof folder === "string") {
+          return {
+            name: folder,
+            color: ["blue", "green", "red", "pink"][index % 4]
+          };
+        }
+
+        if (folder && typeof folder.name === "string") {
+          return {
+            name: folder.name.trim(),
+            color: folder.color || ["blue", "green", "red", "pink"][index % 4]
+          };
+        }
+        return null;
+      }).filter(function (folder) {
+        return folder && folder.name;
+      });
+    }
+    function normalizeNotes(rawNotes) {
+      if (!Array.isArray(rawNotes)) {
+        return [];
+      }
+
+      return rawNotes.map(function (note) {
+        if (!note || typeof note !== "object") {
+          return null;
+        }
+
+        return {
+          title: String(note.title || "Untitled").trim(),
+          content: String(note.content || "").trim() || "No summary added yet.",
+          folder: String(note.folder || "Other").trim() || "Other",
+          fav: Boolean(note.fav),
+          type: note.type === "NOTE" ? "NOTE" : "PDF"
+        };
+      }).filter(function (note) {
+        return note && note.title;
+      });
+    }
+
+    function removeDemoSeedData() {
+      notes = notes.filter(function (note) {
+        return !DEMO_NOTE_TITLES.includes(String(note.title || "").trim().toLowerCase());
+      });
+
+      folders = folders.filter(function (folder) {
+        const folderName = String(folder.name || "").trim().toLowerCase();
+        const hasRealNotes = notes.some(function (note) {
+          return String(note.folder || "").trim().toLowerCase() === folderName;
+        });
+
+        if (!DEMO_FOLDER_NAMES.includes(folderName)) {
+          return true;
+        }
+
+        return hasRealNotes;
+      });
+    }
+
+    function sanitizeState() {
+      const validFolders = folders.map(function (folder) {
+        return folder.name.trim().toLowerCase();
+      });
+
+      notes = notes.filter(function (note) {
+        return validFolders.includes(String(note.folder || "").trim().toLowerCase());
+      });
+
+      if (activeFolder !== "all") {
+        const stillExists = folders.some(function (folder) {
+          return folder.name === activeFolder;
+        });
+
+        if (!stillExists) {
+          activeFolder = "all";
+        }
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        toast.classList.remove("show");
+      }, 2200);
+    }
+
+    function login() {
+      const user = document.getElementById("user").value.trim();
+      const pass = document.getElementById("pass").value.trim();
+
+      if (!user || !pass) {
+        alert("Please enter username and password.");
+        return;
+      }
+
+      sessionStorage.setItem("notesOrganizerLoggedIn", "true");
+      sessionStorage.setItem("notesOrganizerUser", user);
+      showApp(user);
+    }
+
+    function logout() {
+      sessionStorage.removeItem("notesOrganizerLoggedIn");
+      sessionStorage.removeItem("notesOrganizerUser");
+      location.reload();
+    }
+
+    function showApp(userName) {
+      const safeName = (userName || "AN").trim();
+      document.getElementById("avatar").textContent = safeName.slice(0, 2).toUpperCase();
+      document.getElementById("loginPage").style.display = "none";
+      document.getElementById("app").style.display = "block";
+      loadFolders();
+      display();
+    }
+
+    function getFolderCount(name) {
+      return notes.filter(function (note) {
+        return String(note.folder).trim().toLowerCase() === String(name).trim().toLowerCase();
+      }).length;
+    }
+
+    function openFolderModal() {
+      document.getElementById("folderModal").classList.add("open");
+      document.getElementById("newFolderName").value = "";
+      document.getElementById("newFolderName").focus();
+    }
+
+    function closeFolderModal() {
+      document.getElementById("folderModal").classList.remove("open");
+    }
+
+    function openNoteModal(title, meta, content) {
+      document.getElementById("noteModalTitle").textContent = title;
+      document.getElementById("noteModalMeta").textContent = meta;
+      document.getElementById("noteModalBody").textContent = content;
+      document.getElementById("noteModal").classList.add("open");
+    }
+
+    function closeNoteModal() {
+      document.getElementById("noteModal").classList.remove("open");
+    }
+
+    function createFolder() {
+      const input = document.getElementById("newFolderName");
+      createFolderByName(input.value);
+    }
+
+    function quickCreateFolder() {
+      const name = prompt("Enter folder name");
+
+      if (name === null) {
+        return;
+      }
+
+      createFolderByName(name);
+    }
+
+    function createFolderByName(rawName) {
+      const name = String(rawName || "").trim();
+
+      if (!name) {
+        showToast("Please enter a folder name.");
+        return;
+      }
+
+      const exists = folders.some(function (folder) {
+        return folder.name.toLowerCase() === name.toLowerCase();
+      });
+
+      if (exists) {
+        showToast("That folder already exists.");
+        return;
+      }
+
+      const colors = ["blue", "green", "red", "pink"];
+      folders.push({
+        name: name,
+        color: colors[folders.length % colors.length]
+      });
+
+      const modalInput = document.getElementById("newFolderName");
+      modalInput.value = "";
+      activeFolder = name;
+      save();
+      loadFolders();
+      closeFolderModal();
+      display();
+      showToast("Folder created successfully.");
+    }
+
+    function setView(nextView) {
+      view = nextView;
+      document.getElementById("navDashboard").classList.toggle("active", nextView === "all");
+      document.getElementById("navFavorites").classList.toggle("active", nextView === "fav");
+      display();
+    }
+
+    function setFilter(folderName) {
+      activeFolder = folderName;
+      display();
+    }
+
+    function deleteFolder(folderName) {
+      const noteCount = notes.filter(function (note) {
+        return String(note.folder).trim().toLowerCase() === String(folderName).trim().toLowerCase();
+      }).length;
+
+      const confirmed = confirm("Delete folder '" + folderName + "' and its " + noteCount + " note(s)?");
+
+      if (!confirmed) {
+        return;
+      }
+
+      folders = folders.filter(function (folder) {
+        return String(folder.name).trim().toLowerCase() !== String(folderName).trim().toLowerCase();
+      });
+
+      notes = notes.filter(function (note) {
+        return String(note.folder).trim().toLowerCase() !== String(folderName).trim().toLowerCase();
+      });
+
+      if (activeFolder === folderName) {
+        activeFolder = "all";
+      }
+
+      sanitizeState();
+      save();
+      loadFolders();
+      display();
+      showToast("Folder deleted.");
+    }
+
+    function loadFolders() {
+      sanitizeState();
+
+      const folderWrap = document.getElementById("folders");
+      const folderSelect = document.getElementById("folderSelect");
+      const noteFolder = document.getElementById("noteFolder");
+
+      folderWrap.innerHTML = "";
+      folderSelect.innerHTML = "";
+      noteFolder.innerHTML = "";
+
+      const allRow = document.createElement("div");
+      allRow.className = "folder-row";
+
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = "folder-item" + (activeFolder === "all" ? " active" : "");
+      allBtn.innerHTML = "<span class='folder-meta'><span class='folder-icon'></span><span class='folder-name'>All Notes</span></span><span class='folder-count'>" + notes.length + "</span>";
+      allBtn.onclick = function () {
+        setFilter("all");
+      };
+      allRow.appendChild(allBtn);
+      folderWrap.appendChild(allRow);
+
+      folders.forEach(function (folder) {
+        const row = document.createElement("div");
+        row.className = "folder-row";
+
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "folder-item" + (activeFolder === folder.name ? " active" : "");
+        item.innerHTML = "<span class='folder-meta'><span class='folder-icon'></span><span class='folder-name'>" + escapeHtml(folder.name) + "</span></span><span class='folder-count'>" + getFolderCount(folder.name) + "</span>";
+        item.onclick = function () {
+          setFilter(folder.name);
+        };
+        row.appendChild(item);
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.className = "folder-delete";
+        deleteBtn.title = "Delete folder";
+        deleteBtn.textContent = "X";
+        deleteBtn.onclick = function () {
+          deleteFolder(folder.name);
+        };
+        row.appendChild(deleteBtn);
+
+        folderWrap.appendChild(row);
+
+        const optionOne = document.createElement("option");
+        optionOne.value = folder.name;
+        optionOne.textContent = folder.name;
+        folderSelect.appendChild(optionOne);
+
+        const optionTwo = document.createElement("option");
+        optionTwo.value = folder.name;
+        optionTwo.textContent = folder.name;
+        noteFolder.appendChild(optionTwo);
+      });
+
+      document.getElementById("folderTotal").textContent = folders.length;
+    }
+
+    function upload() {
+      const fileInput = document.getElementById("file");
+      const typedName = document.getElementById("fileName").value.trim();
+      const file = fileInput.files[0];
+      const folder = document.getElementById("folderSelect").value;
+      const summary = document.getElementById("summary").value.trim();
+      const title = typedName || (file ? file.name : "");
+
+      if (!title) {
+        showToast("Please choose a PDF or type a file name.");
+        return;
+      }
+
+      if (!folder) {
+        showToast("Create a folder first.");
+        return;
+      }
+
+      notes.unshift({
+        title: title.endsWith(".pdf") ? title : title + ".pdf",
+        content: summary || "No summary added yet.",
+        folder: folder,
+        fav: false,
+        type: "PDF"
+      });
+
+      document.getElementById("fileName").value = "";
+      document.getElementById("summary").value = "";
+      fileInput.value = "";
+
+      save();
+      loadFolders();
+      display();
+      showToast("PDF entry uploaded.");
+    }
+
+    function addNote() {
+      const title = document.getElementById("title").value.trim();
+      const content = document.getElementById("content").value.trim();
+      const folder = document.getElementById("noteFolder").value;
+
+      if (!title || !content) {
+        showToast("Please enter both title and note content.");
+        return;
+      }
+
+      if (!folder) {
+        showToast("Create a folder first.");
+        return;
+      }
+      notes.unshift({
+        title: title,
+        content: content,
+        folder: folder,
+        fav: false,
+        type: "NOTE"
+      });
+      document.getElementById("title").value = "";
+      document.getElementById("content").value = "";
+
+      save();
+      loadFolders();
+      display();
+      showToast("Note saved.");
+    }
+    function clearSearch() {
+      document.getElementById("search").value = "";
+      display();
+    }
+
+    function toggleFav(index) {
+      notes[index].fav = !notes[index].fav;
+      save();
+      display();
+      showToast(notes[index].fav ? "Added to favorites." : "Removed from favorites.");
+    }
+
+    function removeNote(index) {
+      if (!confirm("Delete this note?")) {
+        return;
+      }
+
+      notes.splice(index, 1);
+      save();
+      loadFolders();
+      display();
+      showToast("Note deleted.");
+    }
+
+    function openNote(index) {
+      const note = notes[index];
+      openNoteModal(note.title, "Folder: " + note.folder + " | Type: " + note.type, note.content);
+    }
+
+    function display() {
+      sanitizeState();
+
+      const board = document.getElementById("notesBoard");
+      const search = document.getElementById("search").value.trim().toLowerCase();
+      const groups = {};
+
+      folders.forEach(function (folder) {
+        groups[folder.name] = [];
+      });
+      notes.forEach(function (note, index) {
+        const matchesView = view === "all" || note.fav;
+        const matchesFolder = activeFolder === "all" || note.folder === activeFolder;
+        const haystack = (note.title + " " + note.content + " " + note.folder).toLowerCase();
+
+        if (matchesView && matchesFolder && haystack.includes(search)) {
+          if (!groups[note.folder]) {
+            groups[note.folder] = [];
+          }
+
+          groups[note.folder].push({ note: note, index: index });
+        }
+      });
+      const totalVisible = Object.keys(groups).reduce(function (count, key) {
+        return count + groups[key].length;
+      }, 0);
+
+      board.innerHTML = "";
+
+      folders.forEach(function (folder) {
+        const items = groups[folder.name] || [];
+        const column = document.createElement("section");
+        const hidden = activeFolder !== "all" && activeFolder !== folder.name;
+        column.className = "column " + folder.color + (hidden ? " hidden" : "");
+
+        let body = "";
+
+        if (!items.length) {
+          body = "<div class='empty-state'>No notes found in this folder for the current view.</div>";
+        } else {
+          body = items.map(function (item) {
+            const note = item.note;
+            const favLabel = note.fav ? "Unfavorite" : "Favorite";
+            return (
+              "<article class='note-card'>" +
+                "<div class='note-top'>" +
+                  "<div><h5 class='note-title'>" + escapeHtml(note.title) + "</h5></div>" +
+                  "<span class='note-badge'>" + escapeHtml(note.type || "PDF") + "</span>" +
+                "</div>" +
+                "<p class='note-summary'>" + escapeHtml(note.content) + "</p>" +
+                "<div class='note-foot'>" +
+                  "<span class='pill'>" + (note.fav ? "Saved" : "Regular") + "</span>" +
+                  "<div class='note-actions'>" +
+                    "<button class='action-btn soft' onclick='toggleFav(" + item.index + ")'>" + favLabel + "</button>" +
+                    "<button class='action-btn open' onclick='openNote(" + item.index + ")'>Open</button>" +
+                    "<button class='action-btn warn' onclick='removeNote(" + item.index + ")'>Delete</button>" +
+                  "</div>" +
+                "</div>" +
+              "</article>"
+            );
+          }).join("");
+        }
+        column.innerHTML =
+          "<div class='column-head'>" +
+            "<div><h4>" + escapeHtml(folder.name) + "</h4><small>" + items.length + " items</small></div>" +
+            "<small>" + folder.color.toUpperCase() + "</small>" +
+          "</div>" +
+          "<div class='column-body'>" + body + "</div>";
+
+        board.appendChild(column);
+      });
+      document.getElementById("totalNotes").textContent = totalVisible;
+      document.getElementById("totalFavorites").textContent = notes.filter(function (note) {
+        return note.fav;
+      }).length;
+      document.getElementById("activeFolderStat").textContent = activeFolder === "all" ? "All" : activeFolder;
+      document.getElementById("filterAllBtn").textContent = activeFolder === "all" ? "Viewing All" : "Show All";
+
+      loadFolders();
+    }
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+    document.getElementById("file").addEventListener("change", function (event) {
+      const file = event.target.files[0];
+      if (file) {
+        document.getElementById("fileName").value = file.name;
+      }
+    });
+    document.getElementById("newFolderName").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        createFolder();
+      }
+    });
+    document.getElementById("folderModal").addEventListener("click", function (event) {
+      if (event.target.id === "folderModal") {
+        closeFolderModal();
+      }
+    });
+    document.getElementById("noteModal").addEventListener("click", function (event) {
+      if (event.target.id === "noteModal") {
+        closeNoteModal();
+      }
+    });
+    document.getElementById("user").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        login();
+      }
+    });
+    document.getElementById("pass").addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        login();
+      }
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        closeFolderModal();
+        closeNoteModal();
+      }
+    });
+    if (sessionStorage.getItem("notesOrganizerLoggedIn") === "true") {
+      showApp(sessionStorage.getItem("notesOrganizerUser") || "AN");
+    }
+  </script>
+</body>
+</html>
